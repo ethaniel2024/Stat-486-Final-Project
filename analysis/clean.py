@@ -2,11 +2,11 @@
 clean.py — Broadway data cleaning pipeline
 STAT 486 Final Project
 
-Reads:  data/raw/Uncleaned_Broadway_Data.csv
+Reads:  data/processed/Broadway_Data.csv
 Writes: data/processed/Broadway_Data_Clean.csv
 
 Run from the repository root:
-    python analysis/clean.py
+    uv run python analysis/clean.py
 """
 
 from pathlib import Path
@@ -77,21 +77,20 @@ df["Avg Ticket"] = raw_ticket.map(extract_first_dollar)
 df["Top Ticket"] = raw_ticket.map(extract_second_dollar)
 
 # ---------------------------------------------------------------------------
-# 5. Split "Seats Sold" — values like "9,5081,727" mean 9508 sold / 1727 cap.
-#    Pattern: two comma-formatted numbers concatenated.
-#    Strategy: strip commas then split on the boundary where a digit group
-#    ends and another begins — specifically where we see >=4-digit + >=3-digit.
+# 5. Split "Seats Sold" — values like "9,5081,727" mean 9,508 sold / 1,727 cap.
+#    Both numbers are comma-grouped integers (\d{1,3}(?:,\d{3})*), so matching
+#    before removing commas uniquely identifies the boundary.
 # ---------------------------------------------------------------------------
 def split_seats(raw):
     """Return (seats_sold, seats_capacity) as ints or (NaN, NaN)."""
-    s = re.sub(r",", "", str(raw))          # remove all commas → "95081727"
-    # Try to split: first number is 4 digits, second is 3–4 digits
-    m = re.match(r"^(\d{3,5})(\d{3,4})$", s)
+    s = str(raw).strip()
+    m = re.match(r"^(\d{1,3}(?:,\d{3})*)(\d{1,3}(?:,\d{3})*)$", s)
     if m:
-        return int(m.group(1)), int(m.group(2))
+        return int(m.group(1).replace(",", "")), int(m.group(2).replace(",", ""))
     # Fallback: single valid integer (no capacity available)
-    if re.match(r"^\d+$", s):
-        return int(s), np.nan
+    s_no_comma = re.sub(r",", "", s)
+    if re.match(r"^\d+$", s_no_comma):
+        return int(s_no_comma), np.nan
     return np.nan, np.nan
 
 seats = df["Seats Sold"].apply(split_seats)

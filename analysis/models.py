@@ -7,7 +7,7 @@ Writes: results/model_results.md
         results/model_predictions.csv
 
 Run from the repository root:
-    python analysis/models.py
+    uv run python analysis/models.py
 """
 
 from pathlib import Path
@@ -74,18 +74,19 @@ TARGET = "This Week Gross"
 # Drop rows missing any required feature or target
 df_model = df.dropna(subset=FEATURES + [TARGET]).copy()
 
-# Fill optional features with their median where available, else drop them
-for col in OPTIONAL_FEATURES:
-    if col in df_model.columns and df_model[col].notna().sum() > 100:
-        df_model[col] = df_model[col].fillna(df_model[col].median())
-        FEATURES.append(col)
-    # else skip — not enough coverage
-
 # ---------------------------------------------------------------------------
 # 4. Chronological train / test split  (train = pre-2026, test = 2026)
 # ---------------------------------------------------------------------------
 train = df_model[df_model["Week Ending"] < "2026-01-01"].copy()
 test  = df_model[df_model["Week Ending"] >= "2026-01-01"].copy()
+
+# Fill optional features with their training median where available, else skip
+for col in OPTIONAL_FEATURES:
+    if col in train.columns and train[col].notna().sum() > 100:
+        train_med = train[col].median()
+        train[col] = train[col].fillna(train_med)
+        test[col] = test[col].fillna(train_med)
+        FEATURES.append(col)
 
 X_train, y_train = train[FEATURES], train[TARGET]
 X_test,  y_test  = test[FEATURES],  test[TARGET]
@@ -154,22 +155,38 @@ out.to_csv(RESULTS_DIR / "model_predictions.csv", index=False)
 print(f"\nSaved predictions → {RESULTS_DIR / 'model_predictions.csv'}")
 
 # ---------------------------------------------------------------------------
-# 11. Actual vs Predicted plot (Random Forest — best model)
+# 11. Actual vs Predicted plots (Scatter + Weekly Aggregate over 2026)
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(10, 5))
-ax.plot(test["Week Ending"].values, y_test.values,
-        label="Actual", linewidth=1.2, alpha=0.8)
-ax.plot(test["Week Ending"].values, rf_preds,
-        label="Random Forest", linewidth=1.0, alpha=0.8, linestyle="--")
-ax.plot(test["Week Ending"].values, baseline_preds.values,
-        label="Persistence baseline", linewidth=0.8, alpha=0.5, linestyle=":")
-ax.set_title("Broadway Weekly Gross: Actual vs Predicted (2026 test period)")
-ax.set_xlabel("Week Ending")
-ax.set_ylabel("Weekly Gross ($)")
+fig, axes = plt.subplots(1, 2, figsize=(13, 5))
+
+# Panel 1: Per-observation Actual vs Random Forest Predicted
+ax = axes[0]
+ax.scatter(y_test.values / 1e6, rf_preds / 1e6, alpha=0.35, s=18, color="#1f77b4")
+max_val = max(y_test.max(), rf_preds.max()) / 1e6
+ax.plot([0, max_val], [0, max_val], "k--", linewidth=1.2, label="Perfect fit (y = x)")
+ax.set_title("Show-Week Actual vs. Random Forest Predicted (2026)")
+ax.set_xlabel("Actual Weekly Gross ($M)")
+ax.set_ylabel("Predicted Weekly Gross ($M)")
 ax.legend()
-ax.yaxis.set_major_formatter(
-    matplotlib.ticker.FuncFormatter(lambda x, _: f"${x/1e6:.1f}M")
+ax.grid(True, alpha=0.25)
+
+# Panel 2: Weekly Total Broadway Gross across active test shows
+ax = axes[1]
+weekly = (
+    out.groupby("Week Ending")[["This Week Gross", "RF_Pred", "Persistence_Pred"]]
+    .sum()
+    .sort_index()
 )
+ax.plot(weekly.index, weekly["This Week Gross"] / 1e6, label="Actual", linewidth=2.0)
+ax.plot(weekly.index, weekly["RF_Pred"] / 1e6, label="Random Forest", linewidth=1.6, linestyle="--")
+ax.plot(weekly.index, weekly["Persistence_Pred"] / 1e6, label="Persistence", linewidth=1.2, linestyle=":", alpha=0.8)
+ax.set_title("Total Weekly Broadway Gross (2026 Test Shows)")
+ax.set_xlabel("Week Ending")
+ax.set_ylabel("Total Weekly Gross ($M)")
+ax.legend()
+ax.grid(True, alpha=0.25)
+fig.autofmt_xdate()
+
 plt.tight_layout()
 plot_path = RESULTS_DIR / "actual_vs_predicted.png"
 fig.savefig(plot_path, dpi=150)
@@ -237,11 +254,11 @@ shows with high revenue variance.
 To reproduce:
 
 ```bash
-python analysis/clean.py
-python analysis/models.py
+uv run python analysis/clean.py
+uv run python analysis/models.py
 ```
 """
 
-(RESULTS_DIR / "model_results.md").write_text(md)
+(RESULTS_DIR / "model_results.md").write_text(md, encoding="utf-8")
 print(f"Saved results summary → {RESULTS_DIR / 'model_results.md'}")
 

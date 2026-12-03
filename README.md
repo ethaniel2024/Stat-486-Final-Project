@@ -182,7 +182,11 @@ The modest improvement over persistence (−3.1% MAE) indicates that Broadway we
 Stat-486-Final-Project/
 ├── README.md
 ├── project-plan.md
+├── 02-data-and-reference.md
+├── 03-working-investigation.md
+├── 05-reproduction-draft.md
 ├── pyproject.toml
+├── uv.lock
 ├── acquisition/
 │   └── PlaybillScrape.ipynb
 ├── data/
@@ -194,10 +198,10 @@ Stat-486-Final-Project/
 ├── analysis/
 │   ├── clean.py
 │   ├── models.py
+│   ├── explor.ipynb
 │   └── baseline.ipynb
 └── results/
     ├── baseline_results.md
-    ├── baseline_predictions.csv
     ├── model_results.md
     ├── model_predictions.csv
     └── actual_vs_predicted.png
@@ -239,3 +243,29 @@ We examined the 20 largest Random Forest errors. Several shows appeared more tha
 A within-show IQR check flagged 17 of the 20 largest prediction errors as unusually large compared with that show’s other test-period errors. It flagged two actual gross observations as unusual compared with the show’s gross history. These flags identify unusual values; they do not establish that the data is incorrect or explain why the model missed.
 
 Next, we will compare the largest errors with each show’s previous-week gross and check whether the predictions or actual grosses fall outside that show’s pre-2026 range. We will also investigate whether particular dates or show changes help explain the largest misses.
+
+## December 3, 2026 — Reproduction Draft
+
+Our complete reproduction draft is available in [05-reproduction-draft.md](05-reproduction-draft.md).
+
+### Main result
+
+Across `1,346` held-out show-week observations from January 4 through November 1, 2026, **Random Forest** achieves the lowest forecasting error (**MAE \$134,058.10**, **RMSE \$208,153.04**), improving MAE by **3.3%** (`-$4,642.56`) and RMSE by **6.4%** (`-$14,341.46`) over the persistence baseline (**MAE \$138,700.66**, **RMSE \$222,494.50**), with Ridge regression in between (**MAE \$135,059.24**, **RMSE \$213,084.61**). Prior-week and two-weeks-prior gross together account for **72.6%** of Random Forest feature importance, indicating that Broadway weekly gross behaves closely to a random walk.
+
+### Known gaps
+
+- Modest improvement over persistence (-3.3% MAE) and a large gap between MAE and RMSE driven by 71 high-error show-weeks (5.3% of test rows), especially around post-holiday drops (e.g., `2026-01-11`) and spring/summer shifts.
+- Exogenous event drivers (holidays, star casting changes, closing announcements, Tony broadcast timing) are not present in the dataset.
+- `PerfsPreviews` remains stored as a combined integer in `Perfs` rather than split into separate performance and preview counts; `Top Ticket` has 226 missing values (excluded from modeling); one show name is truncated (`"Two Strangers ("`).
+- Historical Checkpoint 2 file `analysis/baseline.ipynb` is plain Python referencing an older column header; `analysis/models.py` supersedes it and reproduces the persistence baseline alongside Ridge and Random Forest.
+
+### Exact setup and run commands (`uv`)
+
+Using the committed [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock) from the repository root:
+
+```bash
+uv sync --frozen
+uv run python analysis/clean.py
+uv run python analysis/models.py
+uv run jupyter nbconvert --to notebook --execute --inplace analysis/explor.ipynb
+```
