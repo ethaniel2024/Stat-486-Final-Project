@@ -118,7 +118,7 @@ ridge_rmse  = np.sqrt(mean_squared_error(y_test, ridge_preds))
 # 7. Random Forest
 # ---------------------------------------------------------------------------
 rf = RandomForestRegressor(n_estimators=300, max_features="sqrt",
-                           random_state=42, n_jobs=-1)
+                           random_state=42, n_jobs=1)
 rf.fit(X_train, y_train)
 rf_preds = rf.predict(X_test)
 rf_mae   = mean_absolute_error(y_test, rf_preds)

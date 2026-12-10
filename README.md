@@ -10,6 +10,18 @@ Our project investigates whether historical Broadway box-office performance can 
 
 Our goal is to determine whether additional historical information and show characteristics improve forecasting accuracy. Our primary evaluation metric is Mean Absolute Error (MAE), with Root Mean Squared Error (RMSE) as a secondary metric.
 
+### Current Final Results (2026 Holdout, 1,346 Show-Weeks)
+
+> For the full reproduction draft and exact `uv` instructions, see [05-reproduction-draft.md](05-reproduction-draft.md) and [results/model_results.md](results/model_results.md).
+
+| Model | MAE | RMSE | vs. Baseline MAE |
+|---|---:|---:|---:|
+| Persistence baseline | $138,700.66 | $222,494.50 | — |
+| Ridge regression | $135,059.24 | $213,084.61 | -2.6% |
+| **Random Forest** | **$134,058.10** | **$208,153.04** | **-3.3%** |
+
+*Note: Earlier dated checkpoint entries below preserve historical snapshots prior to the December 3 train-only imputation and reproducibility updates.*
+
 ## October 27, 2026 — Project Plan Checkpoint
 
 ### Research question and motivation
@@ -147,7 +159,7 @@ The cleaned dataset resolved 7,121 previously unparseable `Avg Ticket` values by
 
 Predictors use only information available before the target week. The same 2026 chronological holdout and evaluation metrics (MAE, RMSE) are used for all models.
 
-### Model comparison
+### Model comparison *(historical Nov 12 snapshot — superseded by Current Final Results above)*
 
 | Model | Test observations | Test period | MAE | RMSE |
 |---|---:|---|---:|---:|
@@ -181,6 +193,7 @@ The modest improvement over persistence (−3.1% MAE) indicates that Broadway we
 ```text
 Stat-486-Final-Project/
 ├── README.md
+├── .python-version
 ├── project-plan.md
 ├── 02-data-and-reference.md
 ├── 03-working-investigation.md
@@ -222,7 +235,7 @@ The cleaned dataset contains 7,347 show-week observations, covering 207 shows an
 
 The cleaning process removed 24 rows from the original 7,371 because required information was missing. There are also 226 missing values in `Top Ticket`; that column is not used by our current models. See the [cleaning pipeline](analysis/clean.py).
 
-### Model results and interpretation
+### Model results and interpretation *(historical Nov 19 snapshot — superseded by Current Final Results above)*
 
 We compared all models on the same 1,346 test observations from January 4 through November 1, 2026.
 
@@ -249,6 +262,12 @@ Next, we will compare the largest errors with each show’s previous-week gross 
 Our complete reproduction draft is available in [05-reproduction-draft.md](05-reproduction-draft.md).
 
 ### Main result
+
+| Model | Test obs | MAE | RMSE | vs. Baseline MAE |
+|---|---:|---:|---:|---:|
+| Persistence baseline | 1,346 | $138,700.66 | $222,494.50 | — |
+| Ridge regression | 1,346 | $135,059.24 | $213,084.61 | -2.6% |
+| **Random Forest** | **1,346** | **$134,058.10** | **$208,153.04** | **-3.3%** |
 
 Across `1,346` held-out show-week observations from January 4 through November 1, 2026, **Random Forest** achieves the lowest forecasting error (**MAE \$134,058.10**, **RMSE \$208,153.04**), improving MAE by **3.3%** (`-$4,642.56`) and RMSE by **6.4%** (`-$14,341.46`) over the persistence baseline (**MAE \$138,700.66**, **RMSE \$222,494.50**), with Ridge regression in between (**MAE \$135,059.24**, **RMSE \$213,084.61**). Prior-week and two-weeks-prior gross together account for **72.6%** of Random Forest feature importance, indicating that Broadway weekly gross behaves closely to a random walk.
 

@@ -16,7 +16,7 @@ Can historical weekly Broadway box-office data predict a show's gross revenue in
 
 ## 2. Reproducible Setup and Run Commands (`uv`)
 
-This repository commits both [`pyproject.toml`](pyproject.toml) and [`uv.lock`](uv.lock) so the entire environment and pipeline can be reproduced identically from the repository root.
+This repository commits [`pyproject.toml`](pyproject.toml), [`uv.lock`](uv.lock), and [`.python-version`](.python-version) so the entire environment and pipeline can be reproduced identically from the repository root.
 
 ### Exact setup commands
 
