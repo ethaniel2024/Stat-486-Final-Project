@@ -12,7 +12,7 @@ Our goal is to determine whether additional historical information and show char
 
 ### Current Final Results (2026 Holdout, 1,346 Show-Weeks)
 
-> For the full reproduction draft and exact `uv` instructions, see [05-reproduction-draft.md](05-reproduction-draft.md) and [results/model_results.md](results/model_results.md).
+> Read the full final project report in [report.md](report.md). For reproduction details and exact `uv` setup/run commands, see [05-reproduction-draft.md](05-reproduction-draft.md), [results/model_results.md](results/model_results.md), and the [December 3 section](#december-3-2026--reproduction-draft) below.
 
 | Model | MAE | RMSE | vs. Baseline MAE |
 |---|---:|---:|---:|
@@ -193,6 +193,7 @@ The modest improvement over persistence (−3.1% MAE) indicates that Broadway we
 ```text
 Stat-486-Final-Project/
 ├── README.md
+├── report.md
 ├── .python-version
 ├── project-plan.md
 ├── 02-data-and-reference.md
